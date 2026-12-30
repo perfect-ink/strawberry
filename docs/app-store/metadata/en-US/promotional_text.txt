@@ -1,0 +1,1 @@
+Scheduled folder backups and automatic camera card import, right from the menu bar. Plug in a card or drive and Strawberry takes it from there. No account, no cloud.

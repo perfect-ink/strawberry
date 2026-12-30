@@ -1,0 +1,15 @@
+Strawberry is a menu bar app. It has no Dock icon and no main window. After launch, look for the strawberry icon at the right end of the menu bar.
+
+HOW TO TEST
+1. Click the menu bar icon and choose Add Sync Rule…
+2. Choose any folder as the source and another as the destination, set the schedule to Manual only, and save.
+3. Open the rule's submenu in the menu bar and run it. Choose Live Sync Log… to watch it, and Sync History… to see the finished run.
+4. Organize Media… and Set Up Auto Media Sync… need a camera card (a volume with a DCIM folder). To try them without one, create a folder named DCIM on any USB drive or disk image and put a few photos in it.
+
+FILE ACCESS
+Strawberry only reads and writes folders the user picks in an open or save panel (the source and destination of a rule, and the Auto Media Sync destination). Access to those folders is remembered with security-scoped bookmarks.
+
+ABOUT THE BUILD
+No account or sign-in. No network access of any kind. No data is collected. Copying is done by Apple's rsync (/usr/bin/rsync), launched as a child process. Launch at Login uses SMAppService. Purchases: none.
+
+Contact for questions during review: see the review contact fields above.

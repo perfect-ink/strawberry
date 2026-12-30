@@ -1,0 +1,1 @@
+backup,sync,rsync,mirror,camera,sd card,dcim,import,photos,organize,schedule,external drive,copy

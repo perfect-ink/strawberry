@@ -1,0 +1,7 @@
+Strawberry's first release on the Mac App Store.
+
+• Scheduled sync rules between any two folders or drives: append, mirror or move
+• Auto Media Sync copies a camera card's DCIM folder the moment the card is inserted
+• Organize Media sorts a card into Year / Month-Day / camera folders, grouping shoots into events
+• Rules whose drive was unplugged run as soon as it mounts again
+• Live sync log, history, pause and cancel from the menu bar
