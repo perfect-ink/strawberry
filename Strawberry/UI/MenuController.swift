@@ -141,6 +141,9 @@ final class MenuController: NSObject, NSMenuDelegate {
             let toggle = actionItem(amsConfig.isEnabled ? "Enabled" : "Enable", #selector(toggleAutoMediaSync))
             toggle.state = amsConfig.isEnabled ? .on : .off
             sub.addItem(toggle)
+            let ask = actionItem("Ask Before Copying", #selector(toggleAutoMediaSyncConfirm))
+            ask.state = amsConfig.confirmBeforeCopy ? .on : .off
+            sub.addItem(ask)
             sub.addItem(.separator())
             sub.addItem(actionItem("Change Destination…", #selector(changeAutoMediaSyncDestination)))
             sub.addItem(actionItem("Reveal Destination in Finder", #selector(revealAutoMediaSyncDestination)))
@@ -324,6 +327,12 @@ final class MenuController: NSObject, NSMenuDelegate {
     @objc private func toggleAutoMediaSync() {
         let current = AutoMediaSyncStore.shared.config?.isEnabled ?? false
         AutoMediaSyncStore.shared.setEnabled(!current)
+        NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
+    }
+
+    @objc private func toggleAutoMediaSyncConfirm() {
+        let current = AutoMediaSyncStore.shared.config?.confirmBeforeCopy ?? true
+        AutoMediaSyncStore.shared.setConfirmBeforeCopy(!current)
         NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
     }
 

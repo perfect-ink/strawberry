@@ -7,7 +7,7 @@
 //  destination. A copy — the card is never emptied. Separate from Sync Rules.
 //
 
-import Foundation
+import AppKit
 import os
 
 final class AutoMediaSyncManager {
@@ -26,6 +26,8 @@ final class AutoMediaSyncManager {
         guard let config = AutoMediaSyncStore.shared.config, config.isEnabled else { return }
         guard MediaOrganizer.canRunOnVolume(volume: volumeURL) else { return }
 
+        if config.confirmBeforeCopy, !confirmCopy(volume: volumeURL, destination: config.destinationURL) { return }
+
         let sourceURL = volumeURL.appendingPathComponent("DCIM", isDirectory: true)
 
         DispatchQueue.main.async {
@@ -42,6 +44,26 @@ final class AutoMediaSyncManager {
                 self.notifyStateChanged()
             }
         }
+    }
+
+    /// "Copy & organize?" prompt. Ticking "Don't ask again" turns the prompt off for
+    /// good (re-enable it from the Auto Media Sync menu) and still copies this time.
+    /// Returns false if the user skips this card.
+    private func confirmCopy(volume: URL, destination: URL) -> Bool {
+        PanelHelper.activateApp()
+        let alert = NSAlert()
+        alert.messageText = "Copy & Organize “\(volume.lastPathComponent)”?"
+        alert.informativeText = "Organize the photos into Year / Month-Day folders and copy them to \(destination.path). The card is never emptied."
+        alert.addButton(withTitle: "Copy & Organize")
+        alert.addButton(withTitle: "Skip")
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = "Don't ask again"
+        let copy = alert.runModal() == .alertFirstButtonReturn
+        if alert.suppressionButton?.state == .on {
+            AutoMediaSyncStore.shared.setConfirmBeforeCopy(false)
+            NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
+        }
+        return copy
     }
 
     private func notifyStateChanged() {

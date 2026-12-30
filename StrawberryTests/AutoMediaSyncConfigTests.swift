@@ -25,4 +25,14 @@ final class AutoMediaSyncConfigTests: XCTestCase {
         XCTAssertEqual(back.destinationURL, original.destinationURL)
         XCTAssertEqual(back.isEnabled, original.isEnabled)
     }
+
+    func testAsksBeforeCopyingByDefault() {
+        XCTAssertTrue(AutoMediaSyncConfig(destinationURL: URL(fileURLWithPath: "/Volumes/Photos")).confirmBeforeCopy)
+    }
+
+    func testOldSavedConfigWithoutConfirmKeyStillAsks() throws {
+        let json = #"{"destinationURL":"file:///Volumes/Photos/","isEnabled":true}"#
+        let cfg = try JSONDecoder().decode(AutoMediaSyncConfig.self, from: Data(json.utf8))
+        XCTAssertTrue(cfg.confirmBeforeCopy)
+    }
 }

@@ -11,10 +11,23 @@ import Foundation
 struct AutoMediaSyncConfig: Codable {
     var destinationURL: URL
     var isEnabled: Bool
+    /// Ask "Copy & organize?" each time a card mounts. Off after the user ticks
+    /// "Don't ask again"; settings saved before this existed decode as `true`.
+    var confirmBeforeCopy: Bool
 
-    init(destinationURL: URL, isEnabled: Bool = true) {
+    init(destinationURL: URL, isEnabled: Bool = true, confirmBeforeCopy: Bool = true) {
         self.destinationURL = destinationURL
         self.isEnabled = isEnabled
+        self.confirmBeforeCopy = confirmBeforeCopy
+    }
+
+    private enum CodingKeys: String, CodingKey { case destinationURL, isEnabled, confirmBeforeCopy }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        destinationURL = try c.decode(URL.self, forKey: .destinationURL)
+        isEnabled = try c.decode(Bool.self, forKey: .isEnabled)
+        confirmBeforeCopy = try c.decodeIfPresent(Bool.self, forKey: .confirmBeforeCopy) ?? true
     }
 
     var displayName: String {
@@ -51,6 +64,10 @@ final class AutoMediaSyncStore {
 
     func remove() {
         config = nil
+    }
+
+    func setConfirmBeforeCopy(_ confirm: Bool) {
+        config?.confirmBeforeCopy = confirm
     }
 
     func setEnabled(_ enabled: Bool) {
