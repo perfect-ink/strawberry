@@ -35,8 +35,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Store.shared.mutateConfig { $0.launchAtLogin = LoginItem.isEnabled }
 
         AutoMediaSyncManager.shared.onSyncStateChanged = {
+            guard let destination = AutoMediaSyncStore.shared.config?.destinationURL.path else { return }
             if AutoMediaSyncManager.shared.isSyncing {
-                TransferWindowController.shared.clearAndShow()
+                TransferWindowController.shared.clearAndShow(destination: destination)
+            } else {
+                TransferWindowController.shared.markFinished(destination: destination)
             }
         }
         AutoMediaSyncManager.shared.onOutputReceived = { text in
