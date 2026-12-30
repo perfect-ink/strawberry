@@ -5,7 +5,7 @@ BUILD_DIR := build
 APP := $(BUILD_DIR)/Build/Products/$(CONFIGURATION)/$(SCHEME).app
 RELEASE_APP := $(BUILD_DIR)/Build/Products/Release/$(SCHEME).app
 
-.PHONY: dev build test open publish install clean
+.PHONY: dev build test open publish install install-open clean
 
 dev: build open
 
@@ -54,6 +54,20 @@ install: publish
 	rm -rf "/Applications/$(SCHEME).app"
 	ditto "$(RELEASE_APP)" "/Applications/$(SCHEME).app"
 	@echo "Installed /Applications/$(SCHEME).app"
+
+# Close the app, remove the installed copy, build for production, install to
+# /Applications and open it. Refuses to run while a sync is in progress (see `open`).
+install-open:
+	@lock="$$HOME/Library/Application Support/$(SCHEME)/sync-in-progress.lock"; \
+	if [ -f "$$lock" ] && pgrep -x "$(SCHEME)" >/dev/null 2>&1; then \
+		echo "make install-open: sync in progress ($$(cat "$$lock")) — not closing the app."; \
+		exit 1; \
+	fi; \
+	pkill -x "$(SCHEME)" 2>/dev/null || true; \
+	sleep 1
+	rm -rf "/Applications/$(SCHEME).app"
+	$(MAKE) install
+	open "/Applications/$(SCHEME).app"
 
 clean:
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration $(CONFIGURATION) -derivedDataPath $(BUILD_DIR) clean
