@@ -118,10 +118,11 @@ final class TransferWindowController: NSWindowController {
     }
 
     /// Clears the log, shows "Copying & Organizing to <destination>", and brings the window to the front.
-    func clearAndShow(destination: String) {
+    func clearAndShow(destination: String, moving: Bool) {
         textView.string = ""
         if isExpanded { setExpanded(false) }
-        statusLabel.stringValue = "Copying & Organizing to \(destination)"
+        statusLabel.stringValue = "\(moving ? "Moving" : "Copying") & Organizing to \(destination)"
+        window?.level = .floating
         spinner.isHidden = false
         spinner.startAnimation(nil)
         showWindow(nil)
@@ -129,10 +130,12 @@ final class TransferWindowController: NSWindowController {
     }
 
     /// Swaps the spinner for a finished message.
-    func markFinished(destination: String) {
+    func markFinished(destination: String, moving: Bool) {
         spinner.stopAnimation(nil)
         spinner.isHidden = true
-        statusLabel.stringValue = "Finished copying to \(destination)"
+        statusLabel.stringValue = "Finished \(moving ? "moving" : "copying") to \(destination)"
+        // Stop floating over other apps once the work is done.
+        window?.level = .normal
     }
 
     /// Appends text and scrolls to the bottom. Must be called on the main thread.

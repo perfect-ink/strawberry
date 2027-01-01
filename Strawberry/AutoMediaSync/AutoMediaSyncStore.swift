@@ -14,20 +14,25 @@ struct AutoMediaSyncConfig: Codable {
     /// Ask "Copy & organize?" each time a card mounts. Off after the user ticks
     /// "Don't ask again"; settings saved before this existed decode as `true`.
     var confirmBeforeCopy: Bool
+    /// Move instead of copy: files are deleted from the card once they are safely at
+    /// the destination. Off by default.
+    var moveFiles: Bool
 
-    init(destinationURL: URL, isEnabled: Bool = true, confirmBeforeCopy: Bool = true) {
+    init(destinationURL: URL, isEnabled: Bool = true, confirmBeforeCopy: Bool = true, moveFiles: Bool = false) {
         self.destinationURL = destinationURL
         self.isEnabled = isEnabled
         self.confirmBeforeCopy = confirmBeforeCopy
+        self.moveFiles = moveFiles
     }
 
-    private enum CodingKeys: String, CodingKey { case destinationURL, isEnabled, confirmBeforeCopy }
+    private enum CodingKeys: String, CodingKey { case destinationURL, isEnabled, confirmBeforeCopy, moveFiles }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         destinationURL = try c.decode(URL.self, forKey: .destinationURL)
         isEnabled = try c.decode(Bool.self, forKey: .isEnabled)
         confirmBeforeCopy = try c.decodeIfPresent(Bool.self, forKey: .confirmBeforeCopy) ?? true
+        moveFiles = try c.decodeIfPresent(Bool.self, forKey: .moveFiles) ?? false
     }
 
     var displayName: String {
@@ -68,6 +73,10 @@ final class AutoMediaSyncStore {
 
     func setConfirmBeforeCopy(_ confirm: Bool) {
         config?.confirmBeforeCopy = confirm
+    }
+
+    func setMoveFiles(_ move: Bool) {
+        config?.moveFiles = move
     }
 
     func setEnabled(_ enabled: Bool) {

@@ -35,4 +35,10 @@ final class AutoMediaSyncConfigTests: XCTestCase {
         let cfg = try JSONDecoder().decode(AutoMediaSyncConfig.self, from: Data(json.utf8))
         XCTAssertTrue(cfg.confirmBeforeCopy)
     }
+
+    func testCopiesByDefaultAndOldConfigDecodesAsCopy() throws {
+        XCTAssertFalse(AutoMediaSyncConfig(destinationURL: URL(fileURLWithPath: "/Volumes/Photos")).moveFiles)
+        let json = #"{"destinationURL":"file:///Volumes/Photos/","isEnabled":true}"#
+        XCTAssertFalse(try JSONDecoder().decode(AutoMediaSyncConfig.self, from: Data(json.utf8)).moveFiles)
+    }
 }

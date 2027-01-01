@@ -14,6 +14,8 @@ final class AutoMediaSyncManager {
     static let shared = AutoMediaSyncManager()
 
     private(set) var isSyncing = false
+    /// True while the current import moves files off the card instead of copying them.
+    private(set) var isMoving = false
     private(set) var transferLog = ""
 
     var hasTransferLog: Bool { !transferLog.isEmpty }
@@ -21,24 +23,29 @@ final class AutoMediaSyncManager {
     var onOutputReceived: ((String) -> Void)?
 
     /// Called when a volume mounts. If Auto Media Sync is configured + enabled and
-    /// the volume has a DCIM folder, organizes it then rsyncs to the destination.
+    /// the volume has a DCIM folder, organizes it then rsyncs to the destination (or moves, if chosen).
     func checkAndSyncForMountedVolume(_ volumeURL: URL) {
         guard let config = AutoMediaSyncStore.shared.config, config.isEnabled else { return }
         guard MediaOrganizer.canRunOnVolume(volume: volumeURL) else { return }
 
-        if config.confirmBeforeCopy, !confirmCopy(volume: volumeURL, destination: config.destinationURL) { return }
+        var moving = config.moveFiles
+        if config.confirmBeforeCopy {
+            guard let choice = confirmTransfer(volume: volumeURL, destination: config.destinationURL) else { return }
+            moving = choice
+        }
 
         let sourceURL = volumeURL.appendingPathComponent("DCIM", isDirectory: true)
 
         DispatchQueue.main.async {
             self.transferLog = ""
+            self.isMoving = moving
             self.isSyncing = true
             self.notifyStateChanged()
         }
 
         DispatchQueue.global(qos: .utility).async {
             MediaOrganizer.runOnVolume(volume: volumeURL)
-            self.runRsync(source: sourceURL, destination: config.destinationURL)
+            self.runRsync(source: sourceURL, destination: config.destinationURL, move: moving)
             DispatchQueue.main.async {
                 self.isSyncing = false
                 self.notifyStateChanged()
@@ -46,24 +53,32 @@ final class AutoMediaSyncManager {
         }
     }
 
-    /// "Copy & organize?" prompt. Ticking "Don't ask again" turns the prompt off for
-    /// good (re-enable it from the Auto Media Sync menu) and still copies this time.
-    /// Returns false if the user skips this card.
-    private func confirmCopy(volume: URL, destination: URL) -> Bool {
+    /// "Copy or move?" prompt. Returns nil to skip this card, false to copy, true to move.
+    /// Ticking "Don't ask again" stops the prompt for good and remembers the chosen
+    /// mode (change it or re-enable the prompt from the Auto Media Sync menu).
+    private func confirmTransfer(volume: URL, destination: URL) -> Bool? {
         PanelHelper.activateApp()
         let alert = NSAlert()
         alert.messageText = "Copy & Organize “\(volume.lastPathComponent)”?"
-        alert.informativeText = "Organize the photos into Year / Month-Day folders and copy them to \(destination.path). The card is never emptied."
+        alert.informativeText = "Organize the photos into Year / Month-Day folders and transfer them to \(destination.path).\n\nCopy leaves the card untouched. Move deletes each file from the card once it is safely at the destination."
         alert.addButton(withTitle: "Copy & Organize")
+        alert.addButton(withTitle: "Move & Organize")
         alert.addButton(withTitle: "Skip")
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = "Don't ask again"
-        let copy = alert.runModal() == .alertFirstButtonReturn
+        let response = alert.runModal()
+        let choice: Bool?
+        switch response {
+        case .alertFirstButtonReturn:  choice = false
+        case .alertSecondButtonReturn: choice = true
+        default:                       choice = nil
+        }
         if alert.suppressionButton?.state == .on {
             AutoMediaSyncStore.shared.setConfirmBeforeCopy(false)
+            if let move = choice { AutoMediaSyncStore.shared.setMoveFiles(move) }
             NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
         }
-        return copy
+        return choice
     }
 
     private func notifyStateChanged() {
@@ -71,13 +86,15 @@ final class AutoMediaSyncManager {
         NotificationCenter.default.post(name: .dsRunStateChanged, object: nil)
     }
 
-    private func runRsync(source: URL, destination: URL) {
+    private func runRsync(source: URL, destination: URL, move: Bool) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: Store.shared.config.rsyncPath)
         // -a: archive (recursive + preserve metadata)
         // -u: update (skip files that are newer on the receiver)
         // -v: verbose (log each transferred file)
-        process.arguments = ["-auv", "--", source.path + "/", destination.path + "/"]
+        // --remove-source-files (move only): delete a file from the card only after rsync
+        // has transferred it successfully; files it skipped stay on the card.
+        process.arguments = ["-auv"] + (move ? ["--remove-source-files"] : []) + ["--", source.path + "/", destination.path + "/"]
 
         let pipe = Pipe()
         process.standardOutput = pipe

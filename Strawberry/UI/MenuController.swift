@@ -144,6 +144,9 @@ final class MenuController: NSObject, NSMenuDelegate {
             let ask = actionItem("Ask Before Copying", #selector(toggleAutoMediaSyncConfirm))
             ask.state = amsConfig.confirmBeforeCopy ? .on : .off
             sub.addItem(ask)
+            let move = actionItem("Move Instead of Copying", #selector(toggleAutoMediaSyncMove))
+            move.state = amsConfig.moveFiles ? .on : .off
+            sub.addItem(move)
             sub.addItem(.separator())
             sub.addItem(actionItem("Change Destination…", #selector(changeAutoMediaSyncDestination)))
             sub.addItem(actionItem("Reveal Destination in Finder", #selector(revealAutoMediaSyncDestination)))
@@ -333,6 +336,12 @@ final class MenuController: NSObject, NSMenuDelegate {
     @objc private func toggleAutoMediaSyncConfirm() {
         let current = AutoMediaSyncStore.shared.config?.confirmBeforeCopy ?? true
         AutoMediaSyncStore.shared.setConfirmBeforeCopy(!current)
+        NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
+    }
+
+    @objc private func toggleAutoMediaSyncMove() {
+        let current = AutoMediaSyncStore.shared.config?.moveFiles ?? false
+        AutoMediaSyncStore.shared.setMoveFiles(!current)
         NotificationCenter.default.post(name: .dsConfigChanged, object: nil)
     }
 

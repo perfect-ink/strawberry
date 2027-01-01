@@ -37,9 +37,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         AutoMediaSyncManager.shared.onSyncStateChanged = {
             guard let destination = AutoMediaSyncStore.shared.config?.destinationURL.path else { return }
             if AutoMediaSyncManager.shared.isSyncing {
-                TransferWindowController.shared.clearAndShow(destination: destination)
+                TransferWindowController.shared.clearAndShow(destination: destination, moving: AutoMediaSyncManager.shared.isMoving)
             } else {
-                TransferWindowController.shared.markFinished(destination: destination)
+                TransferWindowController.shared.markFinished(destination: destination, moving: AutoMediaSyncManager.shared.isMoving)
             }
         }
         AutoMediaSyncManager.shared.onOutputReceived = { text in
